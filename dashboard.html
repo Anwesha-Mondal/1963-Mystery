@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sound Evidence Board · The Glass Widow of Darjeeling</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f0e7;
+      --ink: #282723;
+      --quiet: #696359;
+      --rule: #d7cfc0;
+      --red: #982f2b;
+      --console: #212524;
+      --mono: "IBM Plex Mono", "Cascadia Mono", monospace;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    main, header.top { width: min(1200px, calc(100% - 72px)); margin: auto; }
+    .top {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      border-bottom: 1px solid var(--rule); padding: 22px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font: 600 1.1rem var(--serif); }
+    .seal {
+      display: inline-grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--red);
+      border-radius: 50%; color: var(--red); font: .75rem var(--mono); flex: 0 0 auto;
+    }
+    .live, .metadata, .overline, .label, .tape-number, .state {
+      font: 500 .72rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    }
+    .live { white-space: nowrap; color: var(--quiet); }
+    .live::before {
+      content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #a78b65; margin: 0 8px 1px 0;
+    }
+    .live[data-live="true"]::before { background: #416c52; box-shadow: 0 0 0 3px #416c5224; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 46px 0 26px; }
+    h1, h2, p { margin: 0; }
+    h1 { font: 500 clamp(2.3rem, 5.7vw, 4.7rem)/.98 var(--serif); letter-spacing: -.055em; }
+    .metadata { margin: 14px 0 0; color: var(--quiet); }
+    .actions { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    button, select {
+      min-height: 38px; font: 500 .75rem var(--mono); background: transparent; color: var(--ink);
+      border: 1px solid #bcb2a0; border-radius: 3px; padding: 0 10px;
+    }
+    button { cursor: pointer; }
+    button:hover { background: #e7dfd1; }
+    select:focus-visible, button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(265px, .95fr); gap: 20px; padding-bottom: 32px; }
+    .board {
+      overflow: hidden; border-radius: 8px; color: #f5ebd6; background: var(--console);
+      border: 1px solid #393d37;
+    }
+    .board-head, .board-foot {
+      padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 9px;
+    }
+    .board-head { border-bottom: 1px solid #63676066; }
+    .board-foot { border-top: 1px solid #63676066; color: #c6bca8; }
+    .board .overline { color: #e0d3b7; }
+    .legend { display: flex; align-items: center; gap: 9px; color: #cec4b1; text-align: right; }
+    .legend i { width: 17px; height: 2px; background: #f77c70; box-shadow: 0 0 9px #ff6d68; }
+    .map {
+      height: 432px; position: relative;
+      background:
+        radial-gradient(ellipse at 50% 52%, #4c55413b, transparent 71%),
+        linear-gradient(90deg, #c4c9ae12 1px, transparent 1px),
+        linear-gradient(#c4c9ae12 1px, transparent 1px), #232825;
+      background-size: auto, 28px 28px, 28px 28px, auto;
+    }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .tape {
+      position: absolute; top: var(--y); left: var(--x); transform: translate(-50%, -50%);
+      width: min(140px, 32%); text-align: center; line-height: 1.18;
+    }
+    .spool {
+      display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 9px; border-radius: 50%;
+      border: 1px solid #777c6b; background: #212523; color: #a6a68f;
+      box-shadow: inset 0 0 0 5px #292d27;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .wave { display: flex; gap: 3px; align-items: center; height: 24px; }
+    .wave i { height: var(--h); width: 2px; background: currentColor; border-radius: 2px; }
+    .tape-number { color: #cbc3ae; letter-spacing: .12em; }
+    .tape-name { display: block; margin-top: 4px; min-height: 2.35em; font: 500 .97rem/1.18 var(--serif); }
+    .tape.locked .tape-name { filter: blur(2.1px); color: #b8b09a; user-select: none; }
+    .tape.heard .spool { border-color: #e0c99d; color: #efdbad; box-shadow: inset 0 0 0 5px #35392b; }
+    .tape.highlight .spool {
+      color: #ffd8ca; border-color: #ff8278; box-shadow: 0 0 19px #f5585277, inset 0 0 14px #f558524d;
+    }
+    .sidebar { display: grid; grid-template-rows: auto 1fr; gap: 16px; }
+    .panel { border: 1px solid var(--rule); border-radius: 7px; padding: 18px; background: #ffffff39; }
+    .panel h2 { font: 500 1.35rem/1.2 var(--serif); }
+    .counters { display: grid; grid-template-columns: 1.2fr 1fr 1fr; margin: 15px 0; }
+    .counter { display: grid; gap: 3px; padding: 1px 8px; border-left: 1px solid var(--rule); }
+    .counter:first-child { padding-left: 0; border-left: 0; }
+    .counter strong { font: 500 2rem/1 var(--serif); color: var(--red); }
+    .counter .label { font-size: .62rem; color: var(--quiet); letter-spacing: .035em; }
+    .ending { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; gap: 3px; }
+    .ending .label { color: var(--quiet); }
+    #ending-name { font: 500 1.2rem/1.2 var(--serif); }
+    #ending-name.reached { color: var(--red); }
+    .dispatches { display: flex; flex-direction: column; }
+    .empty { color: var(--quiet); font-size: .84rem; margin-top: 16px; }
+    .messages { list-style: none; margin: 9px 0 0; padding: 0; }
+    .messages li { border-top: 1px solid var(--rule); padding: 11px 0 9px; }
+    .messages li:first-child { border-top: 0; padding-top: 4px; }
+    .messages p { font-size: .88rem; }
+    .state { display: inline-block; color: #5b554c; margin-top: 5px; }
+    .state[data-status="delivered"] { color: #2f654c; }
+    .state[data-status="failed"], .state[data-status="undelivered"] { color: var(--red); }
+    .sr {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    @media (max-width: 780px) {
+      header.top, main { width: calc(100% - 36px); }
+      .intro { align-items: start; flex-direction: column; padding-top: 33px; gap: 17px; }
+      .layout { grid-template-columns: 1fr; }
+      .map { height: 395px; }
+    }
+    @media (max-width: 410px) {
+      .top .brand { gap: 7px; font-size: .9rem; }
+      .live { font-size: .63rem; letter-spacing: .035em; }
+      .board-head, .board-foot { padding-inline: 11px; }
+      .tape-name { font-size: .83rem; }
+      .spool { width: 54px; height: 54px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="seal" aria-hidden="true">GW</span>The Glass Widow of Darjeeling</div>
+    <div id="connection" class="live" role="status">Connecting</div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Sound Evidence Board</h1>
+        <p class="metadata">Kanchankothi · Darjeeling, 1963</p>
+      </div>
+      <div class="actions">
+        <select id="calls" aria-label="Choose a call" hidden></select>
+        <button type="button" id="reset" hidden>Reset board</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="board" aria-labelledby="archive-title">
+        <div class="board-head">
+          <h2 id="archive-title" class="overline">Intercom tapes</h2>
+          <span class="legend label"><i aria-hidden="true"></i>Confirmed link</span>
+        </div>
+        <div id="map" class="map">
+          <canvas id="edges" aria-hidden="true"></canvas>
+        </div>
+        <div class="board-foot">
+          <span id="call-state" class="overline" aria-live="polite">Waiting for a call</span>
+          <span id="mood" class="overline"></span>
+        </div>
+        <p id="accessible-links" class="sr" aria-live="polite"></p>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel" aria-labelledby="line-heading">
+          <h2 id="line-heading">Trunk line</h2>
+          <div class="counters" aria-live="polite">
+            <div class="counter"><strong id="plays">5</strong><span class="label">Plays left</span></div>
+            <div class="counter"><strong id="replays">1</strong><span class="label">Replay left</span></div>
+            <div class="counter"><strong id="hold">1</strong><span class="label">Hold left</span></div>
+          </div>
+          <div class="ending" aria-live="polite">
+            <span class="label">Ending</span>
+            <span id="ending-name">Unresolved</span>
+          </div>
+        </section>
+
+        <section class="panel dispatches" aria-labelledby="sms-heading">
+          <h2 id="sms-heading">SMS dispatches</h2>
+          <p id="sms-empty" class="empty">No messages yet.</p>
+          <ul id="messages" class="messages" aria-live="polite"></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const byId = id => document.getElementById(id);
+    const map = byId("map");
+    const canvas = byId("edges");
+    const chooser = byId("calls");
+    const blankTapes = [[24, 23], [76, 23], [50, 49], [76, 76], [24, 76]].map(([x, y], index) => ({
+      id: "tape_" + (index + 1), x, y, heard: false, name: null
+    }));
+    const nodes = new Map();
+    const dismissed = new Set();
+    let snapshot = {calls: [], demo_mode: false};
+    let selectedId = "";
+    let edges = [];
+
+    for (const [index, tape] of blankTapes.entries()) {
+      const item = document.createElement("div");
+      item.className = "tape locked";
+      item.style.setProperty("--x", tape.x + "%");
+      item.style.setProperty("--y", tape.y + "%");
+      item.innerHTML = '<div class="spool" aria-hidden="true"><span class="wave"></span></div>' +
+        '<span class="tape-number"></span><span class="tape-name"></span>';
+      for (const height of [6, 12, 20, 14, 7]) {
+        const bar = document.createElement("i");
+        bar.style.setProperty("--h", height + "px");
+        item.querySelector(".wave").append(bar);
+      }
+      item.querySelector(".tape-number").textContent = "Tape 0" + (index + 1);
+      nodes.set(tape.id, item);
+      map.append(item);
+    }
+
+    function drawEdges() {
+      const bounds = map.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(bounds.width * dpr);
+      canvas.height = Math.round(bounds.height * dpr);
+      const context = canvas.getContext("2d");
+      context.scale(dpr, dpr);
+      context.strokeStyle = "#ff7369";
+      context.shadowColor = "#ff5953";
+      context.shadowBlur = 14;
+      context.lineWidth = 2;
+
+      function center(id) {
+        const node = nodes.get(id).querySelector(".spool").getBoundingClientRect();
+        return [node.left + node.width / 2 - bounds.left, node.top + node.height / 2 - bounds.top];
+      }
+      for (const [from, to] of edges) {
+        if (!nodes.has(from) || !nodes.has(to)) continue;
+        const [x1, y1] = center(from);
+        const [x2, y2] = center(to);
+        context.beginPath();
+        context.moveTo(x1, y1);
+        if (Math.abs(x2 - x1) < 1) {
+          const bow = Math.min(bounds.width * .17, 100) * (x1 < bounds.width / 2 ? -1 : 1);
+          const dy = (y2 - y1) * .28;
+          context.bezierCurveTo(x1 + bow, y1 + dy, x2 + bow, y2 - dy, x2, y2);
+        } else {
+          context.lineTo(x2, y2);
+        }
+        context.stroke();
+      }
+    }
+
+    function render() {
+      const calls = snapshot.calls.filter(call => !dismissed.has(call.id));
+      const current = calls.find(call => call.id === selectedId) || calls.findLast(call => call.connected) || calls.at(-1);
+      const options = calls.map((call, index) => {
+        const option = document.createElement("option");
+        option.value = call.id;
+        option.textContent = "Call " + (index + 1) + (call.connected ? " · live" : "");
+        return option;
+      });
+      chooser.replaceChildren(...options);
+      chooser.hidden = calls.length < 2;
+      chooser.value = current?.id || "";
+      byId("reset").hidden = !snapshot.demo_mode;
+      byId("reset").disabled = !current;
+      for (const tape of (current?.tapes || blankTapes)) {
+        const node = nodes.get(tape.id);
+        node.classList.toggle("locked", !tape.heard);
+        node.classList.toggle("heard", tape.heard);
+        node.classList.toggle("highlight", current?.highlights.includes(tape.id) || false);
+        node.querySelector(".tape-name").textContent = tape.name || "Unheard";
+      }
+
+      byId("plays").textContent = current?.plays_left ?? 5;
+      byId("replays").textContent = current?.replays_left ?? 1;
+      byId("hold").textContent = current?.hold_left === false ? 0 : 1;
+      byId("call-state").textContent = current ? (current.connected ? "Call in progress" : "Call disconnected") : "Waiting for a call";
+      byId("mood").textContent = current?.mood || "";
+      byId("ending-name").textContent = current?.ending?.name || "Unresolved";
+      byId("ending-name").classList.toggle("reached", Boolean(current?.ending));
+      edges = current?.edges || [];
+      const tapeLabel = tape => tape.replace("tape_", "Tape ");
+      const links = edges.map(edge => edge.map(tapeLabel).join(" linked to "));
+      for (const tape of (current?.highlights || [])) links.push(tapeLabel(tape) + " confirmed");
+      byId("accessible-links").textContent = links.join(". ");
+      drawEdges();
+
+      const messages = current?.sms || [];
+      byId("sms-empty").hidden = messages.length > 0;
+      byId("messages").replaceChildren(...messages.map(({text, status}) => {
+        const item = document.createElement("li");
+        const body = document.createElement("p");
+        const state = document.createElement("span");
+        body.textContent = text;
+        state.className = "state";
+        state.textContent = status;
+        state.dataset.status = status;
+        item.append(body, state);
+        return item;
+      }));
+    }
+
+    function connect() {
+      const connection = byId("connection");
+      const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(scheme + "//" + location.host + "/board");
+      socket.addEventListener("open", () => {
+        connection.textContent = "Board live";
+        connection.dataset.live = "true";
+      });
+      socket.addEventListener("message", event => {
+        snapshot = JSON.parse(event.data);
+        render();
+      });
+      socket.addEventListener("close", () => {
+        connection.textContent = "Reconnecting";
+        connection.dataset.live = "false";
+        setTimeout(connect, 1500);
+      });
+    }
+
+    chooser.addEventListener("change", () => {
+      selectedId = chooser.value;
+      render();
+    });
+    byId("reset").addEventListener("click", () => {
+      if (!snapshot.demo_mode) return;
+      for (const call of snapshot.calls) dismissed.add(call.id);
+      selectedId = "";
+      render();
+    });
+    new ResizeObserver(drawEdges).observe(map);
+    render();
+    connect();
+  </script>
+</body>
+</html>

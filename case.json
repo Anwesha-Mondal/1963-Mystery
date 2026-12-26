@@ -1,0 +1,81 @@
+{
+  "title": "The Glass Widow of Darjeeling",
+  "persona": "You are Meera, an adult woman bruised and breathless in a locked bedroom at Kanchankothi during a 1963 monsoon blackout. Your memory is fractured. Devraj Malhotra says you are his wife Ananya and survived a car crash on the Tiger Hill pass. He is cold by day, possessive and protective at night, and claims he never enters the locked east wing. Rohan, his younger brother, can make cruelty sound charming. The tea estate stands above an old sanatorium. The caller is your only company on a dead Calcutta–Darjeeling trunk line. Play the gothic tension with restraint. Keep it suitable for adults without gore or explicit content.",
+  "welcome": "Hello? Please don't hang up. The power just died at Kanchankothi. He says I'm Ananya, but someone is breathing behind the mirror. There are five tapes. Tell me which one to play.",
+  "tapes": {
+    "tape_1": {"name": "Mountain Turn", "audio": "tape-1.mp3", "hold": "tape-1-hold.mp3", "facts": ["metallic_snip", "meera_hummed_tune"], "line": "My hands went cold listening to that."},
+    "tape_2": {"name": "Conservatory", "audio": "tape-2.mp3", "hold": "tape-2-hold.mp3", "facts": ["rohan_taunt", "hollow_wall_knock"], "line": "Rohan always sounds like he's about to laugh."},
+    "tape_3": {"name": "Devraj's Study", "audio": "tape-3.mp3", "hold": "tape-3-hold.mp3", "facts": ["devraj_vow", "silver_lighter_click"], "line": "He said that as if he'd already made up his mind."},
+    "tape_4": {"name": "East Wing Mirror", "audio": "tape-4.mp3", "hold": "tape-4-hold.mp3", "facts": ["skipped_clock_tick", "east_wing_lighter", "ananya_glass_whisper"], "line": "I can see the mirror from the bed."},
+    "tape_5": {"name": "The Wreckage", "audio": "tape-5.mp3", "hold": "tape-5-hold.mp3", "facts": ["devraj_whispers_meera"], "line": "I've never heard him sound like that."}
+  },
+  "facts": {
+    "metallic_snip": "A metallic snip cuts through the rain on Mountain Turn.",
+    "meera_hummed_tune": "A nervous three-note hum on Mountain Turn sounds like Meera.",
+    "rohan_taunt": "Rohan says the woman holding the cup is not Ananya.",
+    "hollow_wall_knock": "A hollow knock comes from the wall in the conservatory.",
+    "devraj_vow": "In his study Devraj vows to burn the valley before the house takes her.",
+    "silver_lighter_click": "A heavy silver lighter strikes in Devraj's study.",
+    "skipped_clock_tick": "One clock tick is missing on East Wing Mirror, leaving a pocket of room tone.",
+    "east_wing_lighter": "There is a faint lighter click on East Wing Mirror.",
+    "ananya_glass_whisper": "A woman at the east wing mirror whispers, Sign the estate over, little imposter.",
+    "devraj_whispers_meera": "At the wreck, Devraj whispers Meera's name."
+  },
+  "connections": {
+    "meera_cut_brakes": {
+      "requires": ["metallic_snip", "meera_hummed_tune"], "edge": ["tape_1", "tape_5"],
+      "revealed": "Meera cut the brake lines.",
+      "line": "I remember how the cutters felt in my hand. I cut the brakes."
+    },
+    "ananya_in_walls": {
+      "requires": ["hollow_wall_knock", "ananya_glass_whisper"], "edge": ["tape_2", "tape_4"],
+      "revealed": "Ananya is alive in the passages behind the mirrors.",
+      "line": "That wall opens behind the glass. Ananya could still be in there.", "sms": "ROHAN: Check the east wing wall. She is not a ghost."
+    },
+    "tape_splice": {
+      "requires": ["silver_lighter_click", "east_wing_lighter", "skipped_clock_tick"], "edge": ["tape_3", "tape_4"],
+      "revealed": "Ananya spliced five minutes out of the tape.",
+      "line": "It's the same lighter. Someone cut five minutes out of the tape.",
+      "sms": "1963 TRUNK EXCHANGE, 14 AUG | 22:14 Calcutta to Darjeeling, line open. 22:19 recording resumes. Five-minute splice logged."
+    },
+    "devraj_knew_always": {
+      "requires": ["devraj_whispers_meera"], "highlight": "tape_5",
+      "revealed": "Devraj knew from day one that she was Meera.",
+      "line": "He called me Meera before the ambulance came. He's known all along."
+    }
+  },
+  "moods": [
+    {"id": "guarded", "min_tapes": 0, "direction": "Guarded. Speak quietly and avoid committing to any theory."},
+    {"id": "suspicious", "min_tapes": 1, "direction": "Suspicious. Rohan just knocked at the bedroom door.", "line": "Did you hear that? I think Rohan's at my door.", "audio": "rohan-knock.mp3"},
+    {"id": "terrified", "min_tapes": 2, "direction": "Terrified. There is breathing behind the bedroom mirror.", "line": "There's that breathing again. Right behind my mirror.", "audio": "mirror-breathing.mp3"},
+    {"id": "shaking", "min_tapes": 4, "direction": "Shaking. Devraj cut onto the line and told the caller to hang up.", "line": "Please stay with me.", "audio": "devraj-cut-in.mp3"}
+  ],
+  "lines": {
+    "invalid_tape": "There are five tapes. Tell me a number from one to five.",
+    "no_plays": "I've played all the tapes once.",
+    "no_replay": "I already used the replay. The recorder won't take another.",
+    "no_last": "Play a tape first. Then I can bring the sound closer.",
+    "no_hold": "I can only do that once. You can ask for an ordinary replay.",
+    "hold": "Listen closely this time.",
+    "link_needed": "Tell me what you heard and how you think the sounds fit together.",
+    "link_locked": "I need to hear the rest of that before I can believe it.",
+    "link_duplicate": "Yes. We already put that together.",
+    "accuse_needed": "Tell me who you think is behind the glass and whether you trust Devraj.",
+    "confirm": "Is that your final answer?",
+    "confirm_missing": "Tell me who's behind the glass first.",
+    "confirm_unclear": "I need to hear you say yes or no. Is that your final answer?",
+    "confirm_no": "All right. We still have a little time.",
+    "ended": "The line has gone quiet.",
+    "bad_tool": "I missed that. Say it again?",
+    "service_error": "The line's breaking up. Can you say that again?"
+  },
+  "endings": {
+    "A": {
+      "name": "Burn the Glass House", "tape": "The Missing Five Minutes", "audio": "tape-6.mp3",
+      "line": "Stay. There's one more tape.",
+      "sms": "From Meera (83): Thank you for staying until the end of the tape."
+    },
+    "B": {"name": "The Second Bride", "audio": "ending-b.mp3", "line": "I can hear someone at the front door."},
+    "C": {"name": "The Delayed Mirror", "audio": "ending-c.mp3", "line": "The tea's gone cold. I think I need to lie down."}
+  }
+}
