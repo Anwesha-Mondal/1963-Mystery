@@ -153,3 +153,27 @@ def test_history_preserves_tool_pair_when_spoken_line_is_interrupted(settings, t
     assert call["tool_calls"][0]["id"] == result["tool_call_id"]
     assert heard == {"role": "assistant", "content": "Did you hear that?"}
     assert second["content"] == "What was that?"
+
+
+def test_only_finale_audio_is_uninterruptible(settings, tmp_path):
+    async def stream(game, messages):
+        if game.pending:
+            yield tool("confirm_accusation")
+        else:
+            yield tool("accuse", {"behind_the_glass": "Rohan", "trust_devraj": False})
+
+    app = create_app(settings, stream=stream, audio=tmp_path, ending_delay=lambda name, line: 0)
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws", headers=signed(settings, "/ws", websocket=True)) as ws:
+            setup(ws)
+            ws.send_json({"type": "dtmf", "digit": "2"})
+            assert [ws.receive_json()["interruptible"] for _ in range(3)] == [True, True, True]
+            prompt(ws, "Rohan is behind the glass.")
+            assert ws.receive_json()["token"] == CASE["lines"]["confirm"]
+            prompt(ws, "Yes, I'm sure.")
+            assert ws.receive_json()["token"] == CASE["endings"]["C"]["line"]
+            assert ws.receive_json() == {
+                "type": "play", "source": "https://relay.example.test/audio/ending-c.mp3",
+                "loop": 1, "interruptible": False, "preemptible": False,
+            }
+            assert ws.receive_json() == {"type": "end"}

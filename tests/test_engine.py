@@ -113,6 +113,72 @@ def test_accusation_uses_caller_words_and_can_be_rejected():
     assert game.confirm("Yes").ending_audio == "tape-6.mp3"
 
 
+def accused(answer="Ananya is behind the glass. I trust Devraj."):
+    game = Game()
+    solve(game)
+    assert game.accuse("Ananya", True, answer) == game.line("confirm")
+    return game
+
+
+@pytest.mark.parametrize("reply", [
+    "Yes", "Yes, I'm sure.", "Yeah, lock it in.", "Yep, go for it.", "Yes, no doubt about it.",
+    "Absolutely, it's Ananya.", "I do.", "That's my final answer, Meera.",
+])
+def test_natural_confirmations_are_accepted(reply):
+    game = accused()
+    assert game.confirm(reply).ending_audio == "tape-6.mp3"
+    assert game.ending == "A"
+
+
+@pytest.mark.parametrize("reply", [
+    "No", "No, that's not right.", "Nope.", "Not yet.", "Wait, let me think.",
+    "Yes... no, wait.", "Yeah, I'm not sure.", "Yes, actually, I changed my mind.",
+])
+def test_refusals_win_over_a_leading_yes(reply):
+    game = accused()
+    assert game.confirm(reply) == game.line("confirm_no")
+    assert game.pending is None and game.ending is None
+
+
+@pytest.mark.parametrize("reply", [
+    "Yesterday I heard a knock.", "Fine weather.", "Confirmation of what?", "I do not.",
+    "Yes, but I don't trust him.", "She said yes.",
+])
+def test_unclear_replies_keep_the_accusation_pending(reply):
+    game = accused()
+    assert game.confirm(reply) == game.line("confirm_unclear")
+    assert game.pending is not None and game.ending is None
+
+
+@pytest.mark.parametrize("answer,trusts", [
+    ("Ananya is behind the glass and I trust him.", True),
+    ("It's Ananya. I believe him.", True),
+    ("Ananya is behind the glass, not him. I trust Devraj.", True),
+    ("Ananya is behind the glass and I don't trust him.", False),
+    ("It's Ananya. I would never believe him.", False),
+    ("It's Ananya. I distrust him.", False),
+    ("It's Ananya. I distrust Devraj.", False),
+    ("It's Ananya, not Devraj.", False),
+])
+def test_trust_accepts_him_for_devraj(answer, trusts):
+    assert accused(answer).pending.trust_devraj is trusts
+
+
+def test_trust_can_be_revised_with_him():
+    game = accused("It's Ananya behind the glass.")
+    assert not game.pending.trust_devraj
+    game.accuse("Ananya", True, "I trust him.")
+    assert game.pending.trust_devraj
+    game.accuse("Ananya", True, "I don't trust him.")
+    assert not game.pending.trust_devraj
+
+
+def test_board_links_only_reference_tapes_that_supply_their_facts():
+    for link in CASE["connections"].values():
+        tapes = {key for key, tape in CASE["tapes"].items() if set(tape["facts"]) & set(link["requires"])}
+        assert set(link.get("edge", [link.get("highlight")])) == tapes
+
+
 def test_sms_claimed_only_once_and_moods_advance():
     game = Game()
     assert game.mood["id"] == "guarded"

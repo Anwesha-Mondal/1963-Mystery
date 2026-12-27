@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 
-from app import CASE, create_app
+from app import CASE, Call, create_app
 from test_server import prompt, settings, setup, signed, tool
 
 
@@ -87,3 +87,13 @@ def test_sms_failure_stays_in_feed_and_call_continues(settings, tmp_path):
                 assert call["sms"][0]["status"] == "failed"
                 voice.send_json({"type": "dtmf", "digit": "5"})
                 assert voice.receive_json()["source"].endswith("tape-5.mp3")
+
+
+def test_brakes_link_highlights_tape_one_without_an_edge():
+    call = Call("CA" + "1" * 32, "")
+    call.game.commit_play(call.game.plan_play(1).playback)
+    call.game.connect("The snip matches Meera's hum.")
+    state = call.board_state()
+    assert state["highlights"] == ["tape_1"]
+    assert state["edges"] == []
+    assert not next(tape for tape in state["tapes"] if tape["id"] == "tape_5")["heard"]

@@ -23,7 +23,7 @@
   },
   "connections": {
     "meera_cut_brakes": {
-      "requires": ["metallic_snip", "meera_hummed_tune"], "edge": ["tape_1", "tape_5"],
+      "requires": ["metallic_snip", "meera_hummed_tune"], "highlight": "tape_1",
       "revealed": "Meera cut the brake lines.",
       "line": "I remember how the cutters felt in my hand. I cut the brakes."
     },

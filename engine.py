@@ -26,10 +26,17 @@ BRAKES_ASSERTION = r"\b(?:meera|you)\s+(?:must have\s+|had\s+)?cut\s+(?:the\s+)?
 NEGATION = r"\b(don't|do not|didn't|did not|wasn't|was not|isn't|is not|no link|unrelated|separate sounds|not connected)\b"
 KNEW = r"\b(devraj|he)\b.*\b(knew|recognized|already knew|said my name|said meera|called (?:her|you|me) meera)\b"
 UNCERTAIN_QUESTION = r"^(?:did|does|do|can|could|would|is|are|was|were|who|what|where|how|why)\b"
-TRUST = r"\b(?:i (?:do )?trust|i (?:do )?believe|i(?:'m| am) with|i(?:'ll| will) (?:trust|believe)|we can trust|trust)\s+devraj\b"
-DISTRUST = r"\b(?:don't|do not|can't|cannot|never|won't|will not|wouldn't|would not|not|distrust)\s+(?:ever\s+)?(?:trust\s+|believe\s+)?devraj\b"
+TRUST = r"\b(?:i (?:do )?trust|i (?:do )?believe|i(?:'m| am) with|i(?:'ll| will) (?:trust|believe)|we can trust|trust)\s+(?:devraj|him)\b"
+# A bare "not him" may reject a suspect, so "him" only counts here after a trust verb.
+DISTRUST = (
+    r"\b(?:(?:don't|do not|can't|cannot|never|won't|will not|wouldn't|would not|not)\s+(?:ever\s+)?"
+    r"(?:(?:trust|believe)\s+(?:devraj|him)|devraj)|distrust\s+(?:devraj|him))\b"
+)
 YES = r"(?:yes(?: (?:that'?s|it'?s|that is|it is) my final answer)?|yep|yeah|confirm|i confirm|i do|correct|absolutely|that(?:'s| is) my final answer|final answer|go ahead)"
-NO = r"(?:no\b.*|nope(?:\b.*)?|not yet|wait|cancel|i (?:take it back|changed my mind))"
+NO = (
+    r"\b(?:no(?![ -](?:doubt|question|one|going back)\b)|nope|not (?:yet|sure|certain)|wait|hold on|cancel|"
+    r"i (?:take it back|changed my mind))\b"
+)
 
 
 def normalize(text: str) -> str:
@@ -200,10 +207,11 @@ class Game:
         if self.pending is None:
             return self.line("confirm_missing")
         text = normalize(utterance)
-        if re.fullmatch(NO, text):
+        if has(NO, text):
             self.pending = None
             return self.line("confirm_no")
-        if not re.fullmatch(YES, text):
+        # A negated yes ("I do not", "Yes, but I don't trust him") is asked again, never locked in.
+        if not re.match(rf"^{YES}\b", text) or has(NEGATION, text):
             return self.line("confirm_unclear")
         accusation = self.pending
         self.pending = None

@@ -17,7 +17,7 @@ from twilio.request_validator import RequestValidator
 from websockets.asyncio.client import connect
 
 from app import Settings, create_app
-from engine import CASE, NO, YES, ROOT, normalize, stated_links
+from engine import CASE, NO, YES, ROOT, has, normalize, stated_links
 
 NUMBERS = dict(zip(("one", "two", "three", "four", "five"), range(1, 6)))
 
@@ -34,7 +34,7 @@ async def simulated_dialogue(game, history):
         yield "I'm alone in the bedroom."
         await asyncio.sleep(1)
         yield " Please don't leave."
-    elif game.pending and (re.fullmatch(YES, text) or re.fullmatch(NO, text)):
+    elif game.pending and (has(NO, text) or re.match(rf"^{YES}\b", text)):
         yield tool("confirm_accusation")
     elif text.startswith("play") and (number := re.search(r"\b([1-5]|one|two|three|four|five)\b", text)):
         raw = number.group(1)
@@ -156,8 +156,8 @@ async def play_demo(settings, *, live_model, player, pace=0):
                 break
         assert current["ending"]["id"] == "A"
         assert current["plays_left"] == 1
-        assert current["edges"] == [["tape_1", "tape_5"], ["tape_2", "tape_4"]]
-        assert current["highlights"] == ["tape_5"]
+        assert current["edges"] == [["tape_2", "tape_4"]]
+        assert current["highlights"] == ["tape_1", "tape_5"]
         assert [item["text"] for item in current["sms"]] == [
             CASE["connections"]["ananya_in_walls"]["sms"], CASE["endings"]["A"]["sms"],
         ]

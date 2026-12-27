@@ -51,7 +51,7 @@ Wait for Meera’s reply after each utterance. For the numbered tapes, you can a
 | 0:58 | “Play tape five.” | Devraj says Meera’s name |
 | 1:12 | “Devraj knew all along.” | Tape 5 glows |
 | 1:20 | “Play tape one.” | The snip and the three-note hum |
-| 1:40 | “The snip matches Meera’s hum.” | The 1–5 edge lights up |
+| 1:40 | “The snip matches Meera’s hum.” | Tape 1 lights up as confirmed |
 | 1:50 | “Ananya is behind the glass. I trust Devraj.” | Meera asks whether this is your final answer |
 | 1:57 | “Yes, that’s my final answer.” | Ending A, Tape 6, then the SMS from Meera at 83 |
 

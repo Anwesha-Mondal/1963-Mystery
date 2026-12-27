@@ -217,10 +217,10 @@ class Relay:
         if self.turn:
             self.turn.sent += token
 
-    async def play(self, name: str) -> None:
+    async def play(self, name: str, *, interruptible: bool = True) -> None:
         await self.socket.send_json({
             "type": "play", "source": f"{self.settings.origin}/audio/{name}",
-            "loop": 1, "preemptible": False, "interruptible": True,
+            "loop": 1, "preemptible": False, "interruptible": interruptible,
         })
 
     async def finish(self, delay: float) -> None:
@@ -241,7 +241,7 @@ class Relay:
             await self.play(outcome.mood_audio)
         await self.text(outcome.line, last=True)
         if outcome.ending_audio:
-            await self.play(outcome.ending_audio)
+            await self.play(outcome.ending_audio, interruptible=False)
             self.finale = asyncio.create_task(self.finish(delay))
 
     def dispatch(self, name: str, arguments: dict, transcript: str) -> Outcome:
